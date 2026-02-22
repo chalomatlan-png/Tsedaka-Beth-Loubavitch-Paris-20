@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#080F22">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tsedaka">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="Boîte de Tsedaka — Beth Loubavitch Paris 20">
+  <title>Tsedaka — Beth Loubavitch Paris 20</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Apple touch icons (inline SVG data URI) -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23080F22'/%3E%3Ctext x='256' y='320' font-size='280' text-anchor='middle' fill='%23C8A84B'%3E🕍%3C/text%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --gold: #C8A84B;
+      --gold2: #FFD700;
+      --blue-deep: #080F22;
+      --blue-mid: #0C1E4A;
+      --blue-light: #1A3D8A;
+      --cream: #F5F0E0;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--blue-deep);
+      font-family: 'Lato', sans-serif;
+      color: var(--cream);
+      touch-action: pan-y;
+    }
+
+    #app {
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      background: linear-gradient(160deg, #080F22 0%, #0C1E4A 50%, #080F22 100%);
+      padding-top: var(--safe-top);
+      padding-bottom: calc(var(--safe-bottom) + 16px);
+    }
+
+    /* ── Screens ── */
+    .screen { display: none; flex-direction: column; align-items: center; padding: 0 16px 32px; min-height: 100%; }
+    .screen.active { display: flex; }
+
+    /* ── Background orbs ── */
+    .bg-orb {
+      position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
+      filter: blur(60px);
+    }
+    .orb1 { width: 300px; height: 300px; top: -80px; left: -80px; background: rgba(200,168,75,0.07); }
+    .orb2 { width: 400px; height: 400px; bottom: -100px; right: -100px; background: rgba(74,144,217,0.08); }
+
+    /* ── Header ── */
+    .header {
+      width: 100%; max-width: 420px;
+      text-align: center;
+      padding: 24px 0 16px;
+      border-bottom: 1px solid rgba(200,168,75,0.2);
+      position: relative; z-index: 1;
+    }
+    .header-icon { font-size: 36px; margin-bottom: 4px; }
+    .header-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 34px; color: var(--gold); letter-spacing: 4px; line-height: 1;
+    }
+    .header-sub {
+      font-size: 11px; color: rgba(245,240,224,0.45);
+      letter-spacing: 2.5px; text-transform: uppercase; margin-top: 5px;
+    }
+    .settings-btn {
+      position: absolute; top: 24px; right: 0;
+      background: none; border: 1px solid rgba(200,168,75,0.3);
+      border-radius: 10px; padding: 6px 11px; font-size: 17px;
+      cursor: pointer; color: var(--gold); line-height: 1;
+    }
+    .back-btn {
+      position: absolute; top: 24px; left: 0;
+      background: none; border: 1px solid rgba(200,168,75,0.3);
+      border-radius: 10px; padding: 7px 13px; font-size: 12px;
+      cursor: pointer; color: var(--gold); font-family: 'Lato', sans-serif; font-weight: 700;
+    }
+
+    /* ── Streak ── */
+    .streak {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(200,168,75,0.07);
+      border: 1px solid rgba(200,168,75,0.2);
+      border-radius: 16px; padding: 13px 18px;
+      margin-top: 16px; width: 100%; max-width: 420px; z-index: 1;
+    }
+    .streak-fire { font-size: 28px; flex-shrink: 0; }
+    .streak-num { font-family: 'Cormorant Garamond', serif; font-size: 18px; color: var(--gold2); }
+    .streak-msg { font-size: 12px; color: rgba(245,240,224,0.7); margin-top: 2px; line-height: 1.4; }
+
+    /* ── Box area ── */
+    .box-area {
+      position: relative; width: 200px; height: 220px;
+      margin-top: 20px; display: flex; align-items: center; justify-content: center; z-index: 1;
+    }
+
+    .tsedaka-box {
+      width: 148px; height: 188px;
+      background: linear-gradient(155deg, #D4A84B 0%, #7A5510 40%, #C09028 75%, #EFC040 100%);
+      border-radius: 14px 14px 24px 24px;
+      border: 2px solid rgba(255,220,80,0.7);
+      display: flex; flex-direction: column; align-items: center;
+      position: relative; overflow: hidden;
+      transition: transform 0.18s cubic-bezier(.36,.07,.19,.97), box-shadow 0.3s;
+      box-shadow: 0 10px 36px rgba(0,0,0,0.5);
+    }
+    .tsedaka-box.shake { transform: rotate(-3.5deg) scale(1.07) !important; }
+    .tsedaka-box.flash { box-shadow: 0 0 72px 26px rgba(255,215,0,0.85), 0 8px 32px rgba(0,0,0,0.5) !important; }
+
+    .box-slot-bar {
+      width: 100%; display: flex; justify-content: center;
+      padding: 13px 0 9px;
+      background: rgba(0,0,0,0.18);
+      border-bottom: 1px solid rgba(0,0,0,0.22);
+    }
+    .box-slot {
+      width: 54px; height: 7px;
+      background: #080F22; border-radius: 4px;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.8);
+    }
+    .box-body {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px;
+    }
+    .box-hebrew {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px; color: #0A1A3A; font-weight: 700; letter-spacing: 3px;
+    }
+    .box-line1 { font-size: 9px; color: rgba(10,26,58,0.7); letter-spacing: 1.5px; text-transform: uppercase; font-weight: 700; margin-top: 4px; }
+    .box-line2 { font-size: 9px; color: rgba(10,26,58,0.55); letter-spacing: 1px; text-transform: uppercase; }
+    .box-grain {
+      position: absolute; inset: 0;
+      background-image: repeating-linear-gradient(42deg, transparent, transparent 8px, rgba(255,255,255,0.04) 8px, rgba(255,255,255,0.04) 9px);
+      pointer-events: none;
+    }
+
+    /* Flying coins */
+    .flying-coin {
+      position: absolute; font-size: 24px; bottom: 55%;
+      pointer-events: none; user-select: none; z-index: 10;
+      animation: coinFly 1s ease-out forwards;
+    }
+    @keyframes coinFly {
+      0%   { opacity: 1; transform: translateY(0) scale(1.4) rotate(0deg); }
+      100% { opacity: 0; transform: translateY(-130px) scale(0.3) rotate(25deg); }
+    }
+
+    /* ── Coin buttons ── */
+    .coin-row { display: flex; gap: 12px; margin-top: 20px; z-index: 1; }
+    .coin-btn {
+      display: flex; flex-direction: column; align-items: center;
+      background: linear-gradient(155deg, #1A3D8A, #080F22);
+      border: 2px solid var(--gold); border-radius: 18px;
+      padding: 13px 16px; cursor: pointer; color: var(--cream);
+      gap: 6px; min-width: 82px;
+      transition: transform 0.1s, box-shadow 0.1s;
+      box-shadow: 0 6px 22px rgba(0,0,0,0.4);
+      -webkit-user-select: none; user-select: none;
+    }
+    .coin-btn:active { transform: scale(0.90); box-shadow: 0 1px 5px rgba(0,0,0,0.5); }
+    .coin-emoji { font-size: 30px; line-height: 1; }
+    .coin-label { font-size: 13px; font-weight: 700; color: var(--gold2); letter-spacing: 0.5px; }
+
+    /* ── Totals ── */
+    .totals { display: flex; gap: 12px; margin-top: 18px; width: 100%; max-width: 420px; z-index: 1; }
+    .total-card {
+      flex: 1; background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(200,168,75,0.18);
+      border-radius: 16px; padding: 14px 12px; text-align: center;
+    }
+    .total-card.gold-border { border-color: rgba(255,215,0,0.28); }
+    .total-label { font-size: 10px; color: rgba(245,240,224,0.45); letter-spacing: 1.5px; text-transform: uppercase; }
+    .total-val { font-family: 'Cormorant Garamond', serif; font-size: 26px; color: var(--cream); margin-top: 6px; }
+    .total-val.gold { color: var(--gold2); }
+
+    /* ── Progress ── */
+    .progress-wrap { width: 100%; max-width: 420px; margin-top: 18px; z-index: 1; }
+    .progress-header { font-size: 12px; color: rgba(245,240,224,0.6); margin-bottom: 8px; text-align: center; }
+    .progress-header strong { color: var(--gold2); }
+    .progress-track {
+      height: 12px; background: rgba(255,255,255,0.07);
+      border-radius: 6px; overflow: hidden; position: relative;
+      border: 1px solid rgba(200,168,75,0.12);
+    }
+    .progress-fill {
+      height: 100%; border-radius: 6px;
+      background: linear-gradient(90deg, #1E4FA0, #4A90D9, #7EB8F7);
+      transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .progress-fill.done { background: linear-gradient(90deg, #FFD700, #FFF176); }
+    .progress-mark { position: absolute; top: 0; bottom: 0; width: 1.5px; background: rgba(255,255,255,0.1); transform: translateX(-50%); }
+    .milestones { display: flex; justify-content: space-between; margin-top: 6px; padding: 0 2px; }
+    .milestone { font-size: 10px; font-weight: 700; color: rgba(245,240,224,0.25); transition: color 0.4s; }
+    .milestone.reached { color: var(--gold2); }
+
+    /* ── CTA ── */
+    .cta-btn {
+      display: none; margin-top: 18px;
+      background: linear-gradient(135deg, #C8A84B 0%, #FFD700 50%, #C8A84B 100%);
+      color: #080F22; border-radius: 18px; padding: 16px 24px;
+      font-weight: 700; font-size: 15px; text-decoration: none;
+      text-align: center; width: 100%; max-width: 420px;
+      font-family: 'Cormorant Garamond', serif; letter-spacing: 0.5px;
+      animation: pulse 2s ease-in-out infinite; z-index: 1;
+      box-sizing: border-box;
+    }
+    .cta-btn.visible { display: block; }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 24px rgba(255,215,0,0.35); }
+      50%      { box-shadow: 0 0 48px rgba(255,215,0,0.7); }
+    }
+
+    /* ── Badges ── */
+    .badges { width: 100%; max-width: 420px; margin-top: 24px; z-index: 1; }
+    .badges-title { font-size: 11px; color: rgba(245,240,224,0.4); letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 12px; text-align: center; }
+    .badges-row { display: flex; justify-content: center; gap: 12px; }
+    .badge {
+      display: flex; flex-direction: column; align-items: center;
+      background: rgba(200,168,75,0.07); border: 1px solid rgba(200,168,75,0.2);
+      border-radius: 14px; padding: 13px 16px;
+      transition: opacity 0.4s; position: relative; min-width: 80px;
+      opacity: 0.28;
+    }
+    .badge.earned { opacity: 1; }
+    .badge-emoji { font-size: 30px; }
+    .badge-label { font-size: 11px; color: var(--gold); margin-top: 6px; font-weight: 700; }
+    .badge-lock {
+      position: absolute; top: -6px; right: -6px;
+      background: #0C1E4A; border: 1px solid var(--gold);
+      border-radius: 20px; font-size: 9px; padding: 2px 6px;
+      color: rgba(245,240,224,0.6); font-weight: 700;
+    }
+
+    /* ── Install banner ── */
+    .install-banner {
+      display: none;
+      align-items: center; gap: 10px;
+      background: rgba(200,168,75,0.12);
+      border: 1px solid rgba(200,168,75,0.35);
+      border-radius: 14px; padding: 12px 16px;
+      margin-top: 16px; width: 100%; max-width: 420px; z-index: 1;
+    }
+    .install-banner.show { display: flex; }
+    .install-banner-text { flex: 1; font-size: 12px; color: rgba(245,240,224,0.8); line-height: 1.4; }
+    .install-banner-btn {
+      background: linear-gradient(135deg, var(--gold), var(--gold2));
+      color: #080F22; border: none; border-radius: 10px;
+      padding: 8px 14px; font-size: 12px; font-weight: 700; cursor: pointer;
+      white-space: nowrap; font-family: 'Lato', sans-serif;
+    }
+    .install-apple {
+      font-size: 11px; color: rgba(245,240,224,0.45);
+      text-align: center; margin-top: 8px; line-height: 1.5;
+      width: 100%; max-width: 420px; z-index: 1; padding: 0 4px;
+    }
+
+    /* ── Footer ── */
+    .footer { margin-top: 28px; font-size: 10px; color: rgba(245,240,224,0.18); letter-spacing: 1px; text-align: center; z-index: 1; }
+
+    /* ── Settings screen ── */
+    .settings-body { width: 100%; max-width: 420px; margin-top: 20px; z-index: 1; display: flex; flex-direction: column; gap: 16px; }
+    .settings-intro { font-size: 12px; color: rgba(245,240,224,0.4); text-align: center; line-height: 1.5; }
+    .settings-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(200,168,75,0.18);
+      border-radius: 16px; padding: 16px;
+    }
+    .settings-card-title { font-size: 13px; font-weight: 700; color: var(--gold); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .chip {
+      padding: 6px 12px; border-radius: 20px; font-size: 12px;
+      border: 1.5px solid rgba(200,168,75,0.2);
+      background: rgba(255,255,255,0.05);
+      color: rgba(245,240,224,0.65); cursor: pointer;
+      transition: all 0.15s; font-family: 'Lato', sans-serif;
+    }
+    .chip.selected {
+      background: linear-gradient(135deg, #C8A84B, #FFD700);
+      color: #080F22; font-weight: 700;
+      border-color: var(--gold2);
+    }
+    .custom-row { display: flex; align-items: center; gap: 10px; }
+    .custom-label { font-size: 11px; color: rgba(245,240,224,0.45); white-space: nowrap; }
+    .custom-input {
+      flex: 1; background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(200,168,75,0.3); border-radius: 10px;
+      padding: 8px 12px; color: var(--cream); font-size: 15px;
+      font-family: 'Lato', sans-serif; outline: none;
+    }
+    .custom-unit { font-size: 13px; color: var(--gold); font-weight: 700; }
+    .save-btn {
+      background: linear-gradient(135deg, var(--gold), var(--gold2));
+      color: #080F22; border: none; border-radius: 16px;
+      padding: 15px; font-size: 16px; font-weight: 700;
+      cursor: pointer; width: 100%;
+      font-family: 'Cormorant Garamond', serif; letter-spacing: 0.5px;
+    }
+
+    /* Scrollbar hide */
+    #app::-webkit-scrollbar { display: none; }
+    #app { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="bg-orb orb1"></div>
+  <div class="bg-orb orb2"></div>
+
+  <!-- ══════════════ MAIN SCREEN ══════════════ -->
+  <div class="screen active" id="screen-main">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="header-icon">🕍</div>
+      <div class="header-title">Tsedaka</div>
+      <div class="header-sub">Beth Loubavitch Paris 20</div>
+      <button class="settings-btn" onclick="openSettings()">⚙️</button>
+    </div>
+
+    <!-- Install banner (Android) -->
+    <div class="install-banner" id="install-banner">
+      <div class="install-banner-text">📲 Ajoutez l'app à votre écran d'accueil pour l'utiliser comme une vraie application !</div>
+      <button class="install-banner-btn" id="install-btn">Installer</button>
+    </div>
+
+    <!-- Apple install hint -->
+    <div class="install-apple" id="install-apple" style="display:none">
+      📱 Sur iPhone : appuyez sur <strong>⎦↑⎡</strong> puis <strong>"Sur l'écran d'accueil"</strong>
+    </div>
+
+    <!-- Streak -->
+    <div class="streak">
+      <span class="streak-fire">🔥</span>
+      <div>
+        <div class="streak-num" id="streak-num">0 jour</div>
+        <div class="streak-msg" id="streak-msg">Commencez votre aventure de Tsedaka ! 🕍</div>
+      </div>
+    </div>
+
+    <!-- Tsedaka Box -->
+    <div class="box-area" id="box-area">
+      <div class="tsedaka-box" id="tsedaka-box">
+        <div class="box-slot-bar"><div class="box-slot"></div></div>
+        <div class="box-body">
+          <div class="box-hebrew">צדקה</div>
+          <div class="box-line1">Beth Loubavitch</div>
+          <div class="box-line2">Paris 20</div>
+        </div>
+        <div class="box-grain"></div>
+      </div>
+    </div>
+
+    <!-- Coin Buttons -->
+    <div class="coin-row" id="coin-row">
+      <!-- injected by JS -->
+    </div>
+
+    <!-- Totals -->
+    <div class="totals">
+      <div class="total-card">
+        <div class="total-label">Aujourd'hui</div>
+        <div class="total-val" id="total-day">0,00 €</div>
+      </div>
+      <div class="total-card gold-border">
+        <div class="total-label">Total cumulé</div>
+        <div class="total-val gold" id="total-cumul">0,00 €</div>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-wrap">
+      <div class="progress-header"><span id="progress-header-obj">Objectif 36€</span> &nbsp;·&nbsp; <strong id="progress-pct">0%</strong></div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        <div class="progress-mark" style="left:25%"></div>
+        <div class="progress-mark" style="left:50%"></div>
+        <div class="progress-mark" style="left:75%"></div>
+      </div>
+      <div class="milestones">
+        <span class="milestone" data-pct="25">9€</span>
+        <span class="milestone" data-pct="50">18€</span>
+        <span class="milestone" data-pct="75">27€</span>
+        <span class="milestone" data-pct="100">36€ 🎉</span>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <a class="cta-btn" id="cta-btn" href="https://www.allodons.fr/loubavitchparis20" target="_blank" rel="noreferrer">
+      🎉 Félicitations ! Finalisez votre don →
+    </a>
+
+    <!-- Badges -->
+    <div class="badges">
+      <div class="badges-title">🏅 Mes Badges</div>
+      <div class="badges-row">
+        <div class="badge" id="badge-7">
+          <span class="badge-emoji">⭐</span>
+          <span class="badge-label">7 jours</span>
+          <span class="badge-lock" id="lock-7">−7j</span>
+        </div>
+        <div class="badge" id="badge-30">
+          <span class="badge-emoji">🏆</span>
+          <span class="badge-label">30 jours</span>
+          <span class="badge-lock" id="lock-30">−30j</span>
+        </div>
+        <div class="badge" id="badge-100">
+          <span class="badge-emoji">👑</span>
+          <span class="badge-label">100 jours</span>
+          <span class="badge-lock" id="lock-100">−100j</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">Beth Loubavitch Paris 20 · Tsedaka quotidienne</div>
+  </div>
+
+  <!-- ══════════════ SETTINGS SCREEN ══════════════ -->
+  <div class="screen" id="screen-settings">
+    <div class="header">
+      <button class="back-btn" onclick="closeSettings()">← Retour</button>
+      <div class="header-icon">⚙️</div>
+      <div class="header-title" style="font-size:26px">Paramètres</div>
+      <div class="header-sub">Personnalisez vos boutons</div>
+    </div>
+
+    <div class="settings-body">
+      <div class="settings-intro">Choisissez la valeur de chaque bouton parmi les montants prédéfinis ou saisissez un montant libre.</div>
+
+      <!-- Objectif -->
+      <div class="settings-card">
+        <div class="settings-card-title">🎯 Objectif de don</div>
+        <div class="chips" id="chips-obj"></div>
+        <div class="custom-row">
+          <span class="custom-label">Montant libre :</span>
+          <input class="custom-input" type="number" min="1" step="1" id="custom-obj" placeholder="ex: 72">
+          <span class="custom-unit">€</span>
+        </div>
+        <div style="font-size:11px;color:rgba(245,240,224,0.35);margin-top:10px;line-height:1.5">
+          Le bouton de don apparaît une fois cet objectif atteint.
+        </div>
+      </div>
+
+      <div class="settings-card" id="settings-coin-0">
+        <div class="settings-card-title">⚪ Bouton 1</div>
+        <div class="chips" id="chips-0"></div>
+        <div class="custom-row">
+          <span class="custom-label">Valeur libre :</span>
+          <input class="custom-input" type="number" min="0.01" step="0.01" id="custom-0" placeholder="ex: 0.25">
+          <span class="custom-unit">€</span>
+        </div>
+      </div>
+
+      <div class="settings-card" id="settings-coin-1">
+        <div class="settings-card-title">🟠 Bouton 2</div>
+        <div class="chips" id="chips-1"></div>
+        <div class="custom-row">
+          <span class="custom-label">Valeur libre :</span>
+          <input class="custom-input" type="number" min="0.01" step="0.01" id="custom-1" placeholder="ex: 0.25">
+          <span class="custom-unit">€</span>
+        </div>
+      </div>
+
+      <div class="settings-card" id="settings-coin-2">
+        <div class="settings-card-title">🟡 Bouton 3</div>
+        <div class="chips" id="chips-2"></div>
+        <div class="custom-row">
+          <span class="custom-label">Valeur libre :</span>
+          <input class="custom-input" type="number" min="0.01" step="0.01" id="custom-2" placeholder="ex: 0.25">
+          <span class="custom-unit">€</span>
+        </div>
+      </div>
+
+      <button class="save-btn" onclick="saveSettings()">✅ Enregistrer</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  STATE & STORAGE
+// ══════════════════════════════════════════════════════
+const STORAGE_KEY = 'tsedaka-bl20-pwa-v1';
+const PRESETS = [0.01, 0.02, 0.05, 0.10, 0.20, 0.50, 1, 2, 5, 10, 20, 50];
+const OBJ_PRESETS = [18, 36, 54, 72, 100, 180, 360];
+
+let state = loadState();
+// migrate old saves without objectif
+if (!state.objectif) state.objectif = 36;
+
+let draftValues = [0.01, 0.10, 1.00];
+let draftObjectif = 36;
+let deferredPrompt = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return {
+    totalDay: 0,
+    totalCumul: 0,
+    streak: 0,
+    lastDonationDate: null,
+    coinValues: [0.01, 0.10, 1.00],
+    objectif: 36
+  };
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+// ══════════════════════════════════════════════════════
+//  DATE & STREAK
+// ══════════════════════════════════════════════════════
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+function initStreak() {
+  const today = todayStr();
+  if (!state.lastDonationDate) return;
+  if (state.lastDonationDate === today) return;
+  const diff = Math.round((new Date(today) - new Date(state.lastDonationDate)) / 86400000);
+  if (diff === 1) {
+    state.totalDay = 0;
+  } else {
+    state.streak = 0;
+    state.totalDay = 0;
+  }
+  save();
+}
+
+function getMotivation(streak) {
+  if (streak === 0)  return 'Commencez votre aventure de Tsedaka ! 🕍';
+  if (streak < 3)    return `${streak} jour${streak > 1 ? 's' : ''} — Belle initiative ! ✨`;
+  if (streak < 7)    return `${streak} jours d'affilée 🔥 Jusqu'à 7 !`;
+  if (streak < 30)   return `${streak} jours 🔥🔥 Vers les 30 jours !`;
+  if (streak < 100)  return `${streak} jours 🏆 Objectif 100 jours !`;
+  return `${streak} jours 👑 Vous êtes un Tsaddik !`;
+}
+
+
+// ══════════════════════════════════════════════════════
+//  COIN EMOJI
+// ══════════════════════════════════════════════════════
+function coinEmoji(val) {
+  if (val >= 20) return '💎';
+  if (val >= 5)  return '🥇';
+  if (val >= 1)  return '🟡';
+  if (val >= 0.1)return '🟠';
+  return '⚪';
+}
+
+function fmtVal(val) {
+  if (val < 1) return (val * 100).toFixed(0) + ' ct';
+  return (val % 1 === 0 ? val.toFixed(0) : val.toFixed(2)) + ' €';
+}
+
+// ══════════════════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════════════════
+function render() {
+  const obj      = state.objectif || 36;
+  const progress = Math.min((state.totalCumul / obj) * 100, 100);
+  const reached  = state.totalCumul >= obj;
+  const streak   = state.streak;
+
+  // Streak
+  document.getElementById('streak-num').textContent =
+    streak + ' jour' + (streak !== 1 ? 's' : '') + ' consécutifs';
+  document.getElementById('streak-msg').textContent = getMotivation(streak);
+
+  // Totals
+  document.getElementById('total-day').textContent   = state.totalDay.toFixed(2).replace('.', ',') + ' €';
+  document.getElementById('total-cumul').textContent = state.totalCumul.toFixed(2).replace('.', ',') + ' €';
+
+  // Progress
+  document.getElementById('progress-header-obj').textContent = 'Objectif ' + obj + '€';
+  document.getElementById('progress-pct').textContent = progress.toFixed(0) + '%';
+  const fill = document.getElementById('progress-fill');
+  fill.style.width = progress + '%';
+  fill.classList.toggle('done', reached);
+
+  // Milestones — 4 steps at 25/50/75/100%
+  const marks = [0.25, 0.5, 0.75, 1].map(f => Math.round(obj * f));
+  document.querySelectorAll('.milestone').forEach((el, i) => {
+    el.textContent = marks[i] + (i === 3 ? '€ 🎉' : '€');
+    el.classList.toggle('reached', progress >= (i + 1) * 25);
+  });
+
+  // CTA
+  document.getElementById('cta-btn').classList.toggle('visible', reached);
+
+  // Badges
+  const thresholds = { 7: 'badge-7', 30: 'badge-30', 100: 'badge-100' };
+  Object.entries(thresholds).forEach(([t, id]) => {
+    const earned = streak >= parseInt(t);
+    document.getElementById(id).classList.toggle('earned', earned);
+    const lock = document.getElementById('lock-' + t);
+    if (earned) { lock.style.display = 'none'; }
+    else {
+      lock.style.display = '';
+      lock.textContent = '−' + Math.max(0, parseInt(t) - streak) + 'j';
+    }
+  });
+
+  // Coin buttons
+  renderCoinBtns();
+}
+
+function renderCoinBtns() {
+  const row = document.getElementById('coin-row');
+  row.innerHTML = '';
+  state.coinValues.forEach((val, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'coin-btn';
+    btn.innerHTML = `<span class="coin-emoji">${coinEmoji(val)}</span><span class="coin-label">+${fmtVal(val)}</span>`;
+    btn.addEventListener('click', () => addCoin(val));
+    row.appendChild(btn);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  ADD COIN
+// ══════════════════════════════════════════════════════
+let coinIdCounter = 0;
+
+function addCoin(value) {
+  const today = todayStr();
+  if (state.lastDonationDate !== today) {
+    if (!state.lastDonationDate) {
+      state.streak = 1;
+    } else {
+      const diff = Math.round((new Date(today) - new Date(state.lastDonationDate)) / 86400000);
+      state.streak = diff === 1 ? state.streak + 1 : 1;
+    }
+    state.totalDay = 0;
+  }
+
+  state.totalDay   = +(state.totalDay   + value).toFixed(2);
+  state.totalCumul = +(state.totalCumul + value).toFixed(2);
+  state.lastDonationDate = today;
+  save();
+
+  // Flying coin animation
+  const area = document.getElementById('box-area');
+  const coin = document.createElement('div');
+  coin.className = 'flying-coin';
+  coin.textContent = coinEmoji(value);
+  coin.style.left = (25 + Math.random() * 50) + '%';
+  area.appendChild(coin);
+  setTimeout(() => coin.remove(), 1100);
+
+  // Shake box
+  const box = document.getElementById('tsedaka-box');
+  box.classList.add('shake');
+  setTimeout(() => box.classList.remove('shake'), 340);
+
+  // Flash at objectif
+  const obj = state.objectif || 36;
+  if (state.totalCumul >= obj && state.totalCumul - value < obj) {
+    box.classList.add('flash');
+    setTimeout(() => box.classList.remove('flash'), 900);
+  }
+
+  render();
+}
+
+// ══════════════════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════════════════
+function openSettings() {
+  draftValues   = [...state.coinValues];
+  draftObjectif = state.objectif || 36;
+  renderSettingsChips();
+  renderObjectifChips();
+  document.getElementById('screen-main').classList.remove('active');
+  document.getElementById('screen-settings').classList.add('active');
+  document.getElementById('app').scrollTop = 0;
+}
+
+function closeSettings() {
+  document.getElementById('screen-settings').classList.remove('active');
+  document.getElementById('screen-main').classList.add('active');
+  document.getElementById('app').scrollTop = 0;
+}
+
+function renderObjectifChips() {
+  const container = document.getElementById('chips-obj');
+  const input     = document.getElementById('custom-obj');
+  container.innerHTML = '';
+  input.value = draftObjectif;
+
+  OBJ_PRESETS.forEach(p => {
+    const chip = document.createElement('button');
+    chip.className = 'chip' + (draftObjectif === p ? ' selected' : '');
+    chip.textContent = p + '€';
+    chip.addEventListener('click', () => {
+      draftObjectif = p;
+      input.value   = p;
+      renderObjectifChips();
+    });
+    container.appendChild(chip);
+  });
+
+  input.oninput = () => {
+    const v = parseFloat(input.value);
+    if (!isNaN(v) && v >= 1) {
+      draftObjectif = v;
+      container.querySelectorAll('.chip').forEach((c, ci) => {
+        c.classList.toggle('selected', OBJ_PRESETS[ci] === v);
+      });
+    }
+  };
+}
+
+function renderSettingsChips() {
+  [0, 1, 2].forEach(idx => {
+    const container = document.getElementById('chips-' + idx);
+    container.innerHTML = '';
+    const input = document.getElementById('custom-' + idx);
+    input.value = draftValues[idx];
+
+    PRESETS.forEach(p => {
+      const chip = document.createElement('button');
+      chip.className = 'chip' + (draftValues[idx] === p ? ' selected' : '');
+      chip.textContent = p < 1 ? (p * 100).toFixed(0) + 'ct' : p + '€';
+      chip.addEventListener('click', () => {
+        draftValues[idx] = p;
+        input.value = p;
+        renderSettingsChips();
+      });
+      container.appendChild(chip);
+    });
+
+    input.oninput = () => {
+      const v = parseFloat(input.value);
+      if (!isNaN(v) && v > 0) {
+        draftValues[idx] = v;
+        // update chips selection without full re-render
+        container.querySelectorAll('.chip').forEach((c, ci) => {
+          c.classList.toggle('selected', PRESETS[ci] === v);
+        });
+      }
+    };
+  });
+}
+
+function saveSettings() {
+  const vals = draftValues.map(v => +parseFloat(v).toFixed(2));
+  if (vals.some(v => isNaN(v) || v <= 0)) {
+    alert('Veuillez entrer des valeurs valides pour les boutons (> 0)');
+    return;
+  }
+  const obj = +parseFloat(draftObjectif).toFixed(2);
+  if (isNaN(obj) || obj < 1) {
+    alert('Veuillez entrer un objectif valide (minimum 1€)');
+    return;
+  }
+  state.coinValues = vals;
+  state.objectif   = obj;
+  save();
+  render();
+  closeSettings();
+}
+
+// ══════════════════════════════════════════════════════
+//  PWA INSTALL
+// ══════════════════════════════════════════════════════
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') {
+    document.getElementById('install-banner').classList.remove('show');
+  }
+  deferredPrompt = null;
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+// Detect iOS Safari → show manual instruction
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isInStandalone = window.navigator.standalone === true;
+if (isIOS && !isInStandalone) {
+  document.getElementById('install-apple').style.display = 'block';
+}
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+initStreak();
+render();
+</script>
+
+<!-- PWA Manifest inline via blob (no server needed for demo) -->
+<script>
+const manifest = {
+  name: "Tsedaka — Beth Loubavitch Paris 20",
+  short_name: "Tsedaka",
+  description: "Boîte de Tsedaka quotidienne",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#080F22",
+  theme_color: "#080F22",
+  orientation: "portrait",
+  icons: [
+    {
+      src: "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="80" fill="#080F22"/><text x="256" y="340" font-size="300" text-anchor="middle">🕍</text></svg>`),
+      sizes: "512x512",
+      type: "image/svg+xml",
+      purpose: "any maskable"
+    }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+const manifestUrl = URL.createObjectURL(blob);
+document.querySelector('link[rel="manifest"]').href = manifestUrl;
+</script>
+
+</body>
+</html>
